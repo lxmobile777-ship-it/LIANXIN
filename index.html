@@ -60,7 +60,7 @@
         
         .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
         .modal.show { display: flex; }
-        .modal-content { background: white; border-radius: 12px; padding: 32px; width: 90%; max-width: 600px; max-height: 90vh; overflow-y: auto; }
+        .modal-content { background: white; border-radius: 12px; padding: 32px; width: 90%; max-width: 800px; max-height: 90vh; overflow-y: auto; }
         .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
         .modal-header h3 { font-size: 1.3rem; font-weight: 700; }
         .modal-close { font-size: 24px; cursor: pointer; color: #94a3b8; }
@@ -79,6 +79,12 @@
         .summary-total { border-top: 2px solid #e2e8f0; padding-top: 8px; font-weight: 700; color: #10b981; }
         
         .no-data { text-align: center; padding: 40px 20px; color: #94a3b8; }
+        
+        .calc-section { background: #f8fafc; padding: 16px; border-radius: 8px; margin: 16px 0; }
+        .calc-section-title { font-weight: 600; margin-bottom: 12px; color: #1e293b; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; }
+        .calc-item { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.9rem; }
+        .calc-label { color: #64748b; }
+        .calc-value { font-weight: 600; color: #1e293b; }
         
         @media (max-width: 768px) {
             .sidebar { width: 100%; height: auto; position: relative; }
@@ -199,6 +205,7 @@
                             <tr><td><strong>总订单金额</strong></td><td style="color: #3b82f6; font-weight: 600;">{{ formatNumber(totalRevenue) }}</td><td>100%</td></tr>
                             <tr><td>代理佣金</td><td>{{ formatNumber(totalAgentCommission) }}</td><td>{{ totalRevenue > 0 ? ((totalAgentCommission/totalRevenue)*100).toFixed(1) : '0' }}%</td></tr>
                             <tr><td>总代理佣金</td><td style="color: #8b5cf6;">{{ formatNumber(totalMasterCommission) }}</td><td>{{ totalRevenue > 0 ? ((totalMasterCommission/totalRevenue)*100).toFixed(1) : '0' }}%</td></tr>
+                            <tr><td>总费用</td><td>{{ formatNumber(totalCosts) }}</td><td>{{ totalRevenue > 0 ? ((totalCosts/totalRevenue)*100).toFixed(1) : '0' }}%</td></tr>
                             <tr style="background: #f0fdf4;"><td><strong>净利润</strong></td><td style="color: #10b981; font-weight: 600;">{{ formatNumber(totalNetProfit) }}</td><td>{{ totalRevenue > 0 ? ((totalNetProfit/totalRevenue)*100).toFixed(1) : '0' }}%</td></tr>
                         </tbody>
                     </table>
@@ -383,9 +390,10 @@
                                 <th>公司</th>
                                 <th>客户</th>
                                 <th>发票号</th>
-                                <th>金额</th>
+                                <th>订单金额</th>
                                 <th>代理佣金</th>
                                 <th>总代理佣金</th>
+                                <th>总费用</th>
                                 <th>净利润</th>
                                 <th>状态</th>
                                 <th>操作</th>
@@ -398,9 +406,10 @@
                                 <td>{{ getCustomerName(order.customerId) }}</td>
                                 <td>{{ order.invoiceNo }}</td>
                                 <td>RM {{ formatNumber(order.amount) }}</td>
-                                <td>RM {{ formatNumber(order.agentCommission + (order.masterCommission || 0)) }}</td>
+                                <td>RM {{ formatNumber(order.agentCommission) }}</td>
                                 <td style="color: #8b5cf6; font-weight: 600;">RM {{ formatNumber(order.masterCommission) }}</td>
-                                <td class="badge badge-completed">RM {{ formatNumber(order.netProfit) }}</td>
+                                <td>RM {{ formatNumber(calculateTotalCosts(order)) }}</td>
+                                <td style="color: #10b981; font-weight: 600;">RM {{ formatNumber(order.netProfit) }}</td>
                                 <td><span class="badge" :class="'badge-' + order.status">{{ order.status === 'completed' ? '已完成' : '待处理' }}</span></td>
                                 <td>
                                     <button class="action-btn btn-edit" @click="editOrder(order)">编</button>
@@ -559,22 +568,53 @@
                 <label>订单金额(RM)</label>
                 <input v-model.number="forms.order.amount" type="number" placeholder="输入金额">
             </div>
+            
+            <!-- 新增费用字段 -->
+            <div class="calc-section">
+                <div class="calc-section-title">基础费用</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>代理服务费率(%) - 可选</label>
+                        <input v-model.number="forms.order.agentServiceRate" type="number" placeholder="默认使用代理抽成率" step="0.1">
+                    </div>
+                    <div class="form-group">
+                        <label>现金成本(%) - 可选</label>
+                        <input v-model.number="forms.order.cashCostRate" type="number" placeholder="例如 0.6" step="0.1">
+                    </div>
+                </div>
+            </div>
+
+            <div class="calc-section">
+                <div class="calc-section-title">额外费用</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>运输费(RM)</label>
+                        <input v-model.number="forms.order.transportCost" type="number" placeholder="0.00" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label>其他费用(RM)</label>
+                        <input v-model.number="forms.order.otherCosts" type="number" placeholder="0.00" step="0.01">
+                    </div>
+                </div>
+            </div>
+
             <div class="form-row">
                 <div class="form-group">
                     <label>代理</label>
-                    <select v-model.number="forms.order.agentId">
+                    <select v-model.number="forms.order.agentId" @change="updateOrderCalculation">
                         <option value="">选择代理</option>
                         <option v-for="a in normalAgents" :key="a.id" :value="a.id">{{ a.name }}</option>
                     </select>
                 </div>
                 <div class="form-group">
                     <label>总代理</label>
-                    <select v-model.number="forms.order.masterId">
+                    <select v-model.number="forms.order.masterId" @change="updateOrderCalculation">
                         <option value="">选择总代理</option>
                         <option v-for="a in masterAgents" :key="a.id" :value="a.id">{{ a.name }}</option>
                     </select>
                 </div>
             </div>
+            
             <div class="form-group">
                 <label>状态</label>
                 <select v-model="forms.order.status">
@@ -582,6 +622,44 @@
                     <option value="completed">已完成</option>
                 </select>
             </div>
+
+            <!-- 计算预览 -->
+            <div v-if="forms.order.amount > 0" class="calc-section">
+                <div class="calc-section-title">费用计算预览</div>
+                <div class="calc-item">
+                    <span class="calc-label">订单金额</span>
+                    <span class="calc-value">RM {{ formatNumber(forms.order.amount) }}</span>
+                </div>
+                <div class="calc-item">
+                    <span class="calc-label">代理佣金</span>
+                    <span class="calc-value">RM {{ formatNumber(currentOrderCalc.agentCommission) }}</span>
+                </div>
+                <div class="calc-item">
+                    <span class="calc-label">总代理佣金</span>
+                    <span class="calc-value">RM {{ formatNumber(currentOrderCalc.masterCommission) }}</span>
+                </div>
+                <div class="calc-item">
+                    <span class="calc-label">现金成本费</span>
+                    <span class="calc-value">RM {{ formatNumber(currentOrderCalc.cashCost) }}</span>
+                </div>
+                <div class="calc-item">
+                    <span class="calc-label">运输费</span>
+                    <span class="calc-value">RM {{ formatNumber(forms.order.transportCost || 0) }}</span>
+                </div>
+                <div class="calc-item">
+                    <span class="calc-label">其他费用</span>
+                    <span class="calc-value">RM {{ formatNumber(forms.order.otherCosts || 0) }}</span>
+                </div>
+                <div class="calc-item" style="border-top: 1px solid #e2e8f0; padding-top: 8px; margin-top: 8px;">
+                    <span class="calc-label" style="font-weight: 600;">总费用</span>
+                    <span class="calc-value" style="color: #f59e0b;">RM {{ formatNumber(currentOrderCalc.totalCosts) }}</span>
+                </div>
+                <div class="calc-item">
+                    <span class="calc-label" style="font-weight: 600;">净利润</span>
+                    <span class="calc-value" style="color: #10b981; font-weight: 700;">RM {{ formatNumber(currentOrderCalc.netProfit) }}</span>
+                </div>
+            </div>
+
             <div class="form-actions">
                 <button class="btn-cancel" @click="modals.order = false">取消</button>
                 <button class="btn-submit" @click="saveOrder">确认</button>
@@ -604,11 +682,25 @@ const app = new Vue({
         editingId: { company: null, agent: null, customer: null, order: null },
         dashboardDateFrom: '',
         dashboardDateTo: '',
+        currentOrderCalc: { agentCommission: 0, masterCommission: 0, cashCost: 0, totalCosts: 0, netProfit: 0 },
         forms: {
             company: { name: '', industry: '', banks: [{ bank: '', accountNumber: '', accountName: '', accountType: '' }] },
             agent: { name: '', type: 'normal', rate: 0, target: 0 },
             customer: { name: '', industry: '', serviceRate: 0 },
-            order: { date: new Date().toISOString().split('T')[0], companyId: null, customerId: null, agentId: null, masterId: null, invoiceNo: '', amount: 0, status: 'pending' }
+            order: { 
+                date: new Date().toISOString().split('T')[0], 
+                companyId: null, 
+                customerId: null, 
+                agentId: null, 
+                masterId: null, 
+                invoiceNo: '', 
+                amount: 0, 
+                agentServiceRate: null,
+                cashCostRate: null,
+                transportCost: 0,
+                otherCosts: 0,
+                status: 'pending' 
+            }
         }
     },
     computed: {
@@ -624,6 +716,7 @@ const app = new Vue({
         totalRevenue() { return this.filteredOrders.reduce((sum, o) => sum + o.amount, 0); },
         totalAgentCommission() { return this.filteredOrders.reduce((sum, o) => sum + o.agentCommission, 0); },
         totalMasterCommission() { return this.filteredOrders.reduce((sum, o) => sum + (o.masterCommission || 0), 0); },
+        totalCosts() { return this.filteredOrders.reduce((sum, o) => sum + this.calculateTotalCosts(o), 0); },
         totalNetProfit() { return this.filteredOrders.reduce((sum, o) => sum + (o.netProfit || 0), 0); },
         agentPerformance() {
             const perf = {};
@@ -657,6 +750,53 @@ const app = new Vue({
         getAchievementRate(id, target, isMaster) {
             const sales = isMaster ? this.getMasterSales(id) : this.getAgentSales(id);
             return Math.min(100, Math.round((sales / (target || 1)) * 100));
+        },
+        
+        // 计算订单的所有费用
+        calculateOrderCosts(order) {
+            const agent = this.agents.find(a => a.id === order.agentId);
+            const master = this.agents.find(a => a.id === order.masterId);
+            
+            // 代理佣金
+            const agentCommission = order.amount * ((order.agentServiceRate !== null ? order.agentServiceRate : agent?.rate) || 0) / 100;
+            
+            // 总代理佣金
+            const masterCommission = order.amount * (master?.rate || 0) / 100;
+            
+            // 现金成本费
+            const cashCost = order.amount * (order.cashCostRate || 0) / 100;
+            
+            // 运输费和其他费用
+            const transportCost = order.transportCost || 0;
+            const otherCosts = order.otherCosts || 0;
+            
+            // 总费用
+            const totalCosts = agentCommission + masterCommission + cashCost + transportCost + otherCosts;
+            
+            // 净利润
+            const netProfit = order.amount - totalCosts;
+            
+            return {
+                agentCommission,
+                masterCommission,
+                cashCost,
+                transportCost,
+                otherCosts,
+                totalCosts,
+                netProfit
+            };
+        },
+        
+        // 计算订单总费用（用于显示）
+        calculateTotalCosts(order) {
+            const costs = this.calculateOrderCosts(order);
+            return costs.totalCosts;
+        },
+
+        // 更新订单计算预览
+        updateOrderCalculation() {
+            const costs = this.calculateOrderCosts(this.forms.order);
+            this.$set(this, 'currentOrderCalc', costs);
         },
         
         openCompanyModal(company) {
@@ -739,23 +879,41 @@ const app = new Vue({
                 this.forms.order = JSON.parse(JSON.stringify(order));
             } else {
                 this.editingId.order = null;
-                this.forms.order = { date: new Date().toISOString().split('T')[0], companyId: null, customerId: null, agentId: null, masterId: null, invoiceNo: '', amount: 0, status: 'pending' };
+                this.forms.order = { 
+                    date: new Date().toISOString().split('T')[0], 
+                    companyId: null, 
+                    customerId: null, 
+                    agentId: null, 
+                    masterId: null, 
+                    invoiceNo: '', 
+                    amount: 0,
+                    agentServiceRate: null,
+                    cashCostRate: null,
+                    transportCost: 0,
+                    otherCosts: 0,
+                    status: 'pending' 
+                };
             }
+            this.currentOrderCalc = { agentCommission: 0, masterCommission: 0, cashCost: 0, totalCosts: 0, netProfit: 0 };
             this.modals.order = true;
         },
         saveOrder() {
             if (!this.forms.order.date || !this.forms.order.amount) return alert('请填写所有必填字段');
-            const agent = this.agents.find(a => a.id === this.forms.order.agentId);
-            const master = this.agents.find(a => a.id === this.forms.order.masterId);
-            const agentCommission = this.forms.order.amount * (agent?.rate || 0) / 100;
-            const masterCommission = this.forms.order.amount * (master?.rate || 0) / 100;
+            
+            const costs = this.calculateOrderCosts(this.forms.order);
+            
             const order = {
                 id: this.editingId.order || Date.now(),
                 ...this.forms.order,
-                agentCommission,
-                masterCommission,
-                netProfit: this.forms.order.amount - agentCommission - masterCommission
+                agentCommission: costs.agentCommission,
+                masterCommission: costs.masterCommission,
+                cashCost: costs.cashCost,
+                transportCost: costs.transportCost,
+                otherCosts: costs.otherCosts,
+                totalCosts: costs.totalCosts,
+                netProfit: costs.netProfit
             };
+            
             if (this.editingId.order) {
                 const idx = this.orders.findIndex(o => o.id === this.editingId.order);
                 if (idx !== -1) this.$set(this.orders, idx, order);
@@ -786,6 +944,13 @@ const app = new Vue({
                 this.orders = d.orders || [];
             }
         }
+    },
+    watch: {
+        'forms.order.amount': function() { this.updateOrderCalculation(); },
+        'forms.order.agentServiceRate': function() { this.updateOrderCalculation(); },
+        'forms.order.cashCostRate': function() { this.updateOrderCalculation(); },
+        'forms.order.transportCost': function() { this.updateOrderCalculation(); },
+        'forms.order.otherCosts': function() { this.updateOrderCalculation(); }
     },
     mounted() { this.load(); }
 });
