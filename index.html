@@ -2,596 +2,793 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <meta name="description" content="联鑫集团智能佣金管理系统 - 完整的佣金分配、订单管理和财务分析平台">
-    <meta name="theme-color" content="#0f172a">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>联鑫集团 · 智能佣金管理系统</title>
-    
-    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
-    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
-        :root {
-            --primary: #3b82f6;
-            --primary-dark: #2563eb;
-            --success: #10b981;
-            --warning: #f59e0b;
-            --danger: #ef4444;
-            --secondary: #8b5cf6;
-            --bg: #f0f2f6;
-            --bg-dark: #0f172a;
-            --text: #1e293b;
-            --text-light: #94a3b8;
-            --border: #eef2f8;
-            --transition: 0.2s ease;
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        html { scroll-behavior: smooth; }
-
-        body {
-            background: var(--bg);
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            color: var(--text);
-            line-height: 1.6;
-        }
-
-        /* Loading Animation */
-        .app-loading {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            font-size: 1.2rem;
-        }
-
-        .spinner {
-            border: 4px solid rgba(255,255,255,0.3);
-            border-top: 4px solid white;
-            border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
-            margin-right: 10px;
-        }
-
-        @keyframes spin { to { transform: rotate(360deg); } }
-
-        /* Layout */
-        .app-layout {
-            display: flex;
-            min-height: 100vh;
-        }
-
-        /* Sidebar */
-        .sidebar {
-            width: 280px;
-            background: var(--bg-dark);
-            color: #e2e8f0;
-            position: fixed;
-            height: 100vh;
-            overflow-y: auto;
-            z-index: 10;
-            box-shadow: 4px 0 12px rgba(0,0,0,0.1);
-        }
-
-        .sidebar-header {
-            padding: 28px 24px;
-            border-bottom: 1px solid #1e293b;
-        }
-
-        .sidebar-header h2 {
-            font-size: 1.5rem;
-            font-weight: 700;
-            background: linear-gradient(135deg, #a5f3fc, #38bdf8);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-            margin-bottom: 6px;
-        }
-
-        .sidebar-header p {
-            font-size: 0.75rem;
-            color: var(--text-light);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .nav-menu {
-            padding: 24px 16px;
-        }
-
-        .nav-item {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            padding: 12px 20px;
-            margin-bottom: 8px;
-            border-radius: 12px;
-            cursor: pointer;
-            transition: all var(--transition);
-            color: #cbd5e1;
-            font-weight: 500;
-            user-select: none;
-        }
-
-        .nav-item i {
-            width: 24px;
-            font-size: 1.1rem;
-            text-align: center;
-        }
-
-        .nav-item:hover {
-            background: #1e293b;
-            color: white;
-            transform: translateX(4px);
-        }
-
-        .nav-item.active {
-            background: var(--primary);
-            color: white;
-            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
-        }
-
-        /* Main Content */
-        .main-content {
-            flex: 1;
-            margin-left: 280px;
-            padding: 28px 32px;
-            overflow-y: auto;
-            max-height: 100vh;
-        }
-
-        /* Cards */
-        .card {
-            background: white;
-            border-radius: 20px;
-            padding: 24px;
-            margin-bottom: 24px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-            border: 1px solid var(--border);
-            transition: all var(--transition);
-        }
-
-        .card:hover {
-            box-shadow: 0 8px 24px rgba(0,0,0,0.08);
-        }
-
-        .card-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 16px;
-            margin-bottom: 20px;
-            padding-bottom: 12px;
-            border-bottom: 2px solid var(--border);
-        }
-
-        .card-header h2 {
-            font-size: 1.3rem;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        /* Stats Grid */
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 20px;
-            margin-bottom: 28px;
-        }
-
-        .stat-box {
-            background: white;
-            border-radius: 16px;
-            padding: 24px;
-            border-left: 4px solid var(--primary);
-            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-            transition: all var(--transition);
-        }
-
-        .stat-box:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
-        }
-
-        .stat-box .label {
-            font-size: 0.7rem;
-            text-transform: uppercase;
-            color: var(--text-light);
-            margin-bottom: 8px;
-            font-weight: 600;
-            letter-spacing: 0.5px;
-        }
-
-        .stat-box .value {
-            font-size: 2rem;
-            font-weight: 700;
-            color: var(--text);
-        }
-
-        /* Welcome Box */
-        .welcome-box {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border-radius: 20px;
-            padding: 48px 32px;
-            color: white;
-            text-align: center;
-            margin-bottom: 30px;
-            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
-        }
-
-        .welcome-box h1 {
-            font-size: 2.2rem;
-            margin-bottom: 10px;
-            font-weight: 700;
-        }
-
-        .welcome-box > p:first-of-type {
-            font-size: 1.1rem;
-            margin-bottom: 8px;
-            font-weight: 500;
-        }
-
-        .welcome-box > p:last-of-type {
-            font-size: 0.95rem;
-            opacity: 0.9;
-        }
-
-        /* Feature Grid */
-        .feature-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 20px;
-            margin-top: 20px;
-        }
-
-        .feature-card {
-            background: white;
-            border-radius: 16px;
-            padding: 24px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-            transition: all var(--transition);
-            border: 1px solid var(--border);
-        }
-
-        .feature-card:hover {
-            transform: translateY(-8px);
-            box-shadow: 0 12px 24px rgba(0,0,0,0.08);
-        }
-
-        .feature-card i {
-            font-size: 2.5rem;
-            color: var(--primary);
-            margin-bottom: 12px;
-        }
-
-        .feature-card h3 {
-            font-size: 1.1rem;
-            margin-bottom: 8px;
-            color: var(--text);
-        }
-
-        .feature-card p {
-            font-size: 0.9rem;
-            color: var(--text-light);
-            line-height: 1.5;
-        }
-
-        /* Buttons */
-        button {
-            padding: 10px 20px;
-            border-radius: 10px;
-            border: none;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all var(--transition);
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 0.9rem;
-            font-family: 'Inter', sans-serif;
-        }
-
-        button:active { transform: scale(0.98); }
-        button:disabled { opacity: 0.5; cursor: not-allowed; }
-
-        .btn-primary {
-            background: var(--primary);
-            color: white;
-            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
-        }
-
-        .btn-primary:hover {
-            background: var(--primary-dark);
-            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
-        }
-
-        .btn-outline {
-            background: white;
-            border: 1px solid var(--border);
-            color: var(--text);
-        }
-
-        .btn-outline:hover {
-            background: #f8fafc;
-            border-color: var(--primary);
-        }
-
-        /* Centered Content */
-        .empty-state {
-            text-align: center;
-            padding: 80px 20px;
-        }
-
-        .empty-state i {
-            font-size: 4rem;
-            color: var(--primary);
-            margin-bottom: 20px;
-            opacity: 0.8;
-        }
-
-        .empty-state h2 {
-            font-size: 1.8rem;
-            margin-bottom: 10px;
-        }
-
-        .empty-state p {
-            color: var(--text-light);
-            margin-bottom: 20px;
-            font-size: 1.05rem;
-        }
-
-        /* Quick Start List */
-        .quick-start {
-            background: #f8fafc;
-            border-radius: 16px;
-            padding: 24px;
-            margin-top: 20px;
-        }
-
-        .quick-start h3 {
-            margin-bottom: 16px;
-            color: var(--text);
-        }
-
-        .quick-start ol {
-            margin-left: 24px;
-            line-height: 2;
-        }
-
-        .quick-start li {
-            margin-bottom: 8px;
-            color: var(--text);
-        }
-
-        .quick-start strong {
-            color: var(--primary);
-            font-weight: 600;
-        }
-
-        /* Scrollbar */
-        ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 4px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: var(--text-light);
-        }
-
-        /* Responsive */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #f5f7fa; font-family: 'Inter', sans-serif; color: #1e293b; }
+        
+        .app { display: flex; min-height: 100vh; }
+        .sidebar { width: 232px; background: linear-gradient(180deg, #0f172a 0%, #1a2d4a 100%); color: white; position: fixed; height: 100vh; overflow-y: auto; padding: 24px 0; z-index: 100; }
+        .sidebar-header { padding: 0 24px 32px; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 24px; }
+        .sidebar-header h1 { font-size: 1.2rem; font-weight: 700; margin-bottom: 4px; }
+        .sidebar-header p { font-size: 0.75rem; color: #94a3b8; }
+        .nav-item { padding: 12px 24px; cursor: pointer; transition: all 0.2s; color: #cbd5e1; display: flex; align-items: center; gap: 12px; font-weight: 500; position: relative; }
+        .nav-item i { width: 18px; text-align: center; }
+        .nav-item:hover { color: white; background: rgba(59, 130, 246, 0.1); }
+        .nav-item.active { background: #3b82f6; color: white; border-radius: 0 20px 20px 0; margin-right: 8px; }
+        
+        .main { margin-left: 232px; flex: 1; overflow-y: auto; }
+        .header { background: white; padding: 20px 32px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+        .header-left { display: flex; gap: 16px; align-items: center; }
+        .date-range { display: flex; gap: 12px; align-items: center; }
+        .date-range input { padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 6px; width: 120px; }
+        .btn-reset { padding: 6px 16px; background: white; border: 1px solid #d1d5db; border-radius: 20px; cursor: pointer; font-weight: 500; font-size: 0.85rem; }
+        .btn-add { padding: 8px 16px; background: #3b82f6; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+        .btn-add:hover { background: #2563eb; }
+        
+        .content { padding: 32px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin-bottom: 32px; }
+        @media (max-width: 1600px) { .stats-grid { grid-template-columns: repeat(3, 1fr); } }
+        
+        .stat-card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-left: 4px solid #3b82f6; }
+        .stat-label { font-size: 0.75rem; color: #64748b; font-weight: 600; text-transform: uppercase; margin-bottom: 8px; }
+        .stat-value { font-size: 1.8rem; font-weight: 700; color: #1e293b; }
+        
+        .card { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 24px; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .card-title { font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+        
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #f8fafc; padding: 14px 12px; text-align: left; font-weight: 600; font-size: 0.85rem; color: #64748b; border-bottom: 2px solid #e2e8f0; }
+        td { padding: 14px 12px; border-bottom: 1px solid #e2e8f0; font-size: 0.9rem; }
+        tr:hover { background: #f8fafc; }
+        
+        .badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+        .badge-master { background: #dcfce7; color: #166534; }
+        .badge-agent { background: #fef3c7; color: #92400e; }
+        .badge-completed { background: #dcfce7; color: #166534; }
+        .badge-pending { background: #fef3c7; color: #92400e; }
+        
+        .action-btn { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; font-size: 0.8rem; font-weight: 600; margin-right: 6px; }
+        .btn-edit { background: #f0f4f8; color: #3b82f6; }
+        .btn-edit:hover { background: #e0e8f0; }
+        .btn-delete { background: #fee2e2; color: #dc2626; }
+        .btn-delete:hover { background: #fecaca; }
+        
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal.show { display: flex; }
+        .modal-content { background: white; border-radius: 12px; padding: 32px; width: 90%; max-width: 600px; max-height: 90vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .modal-header h3 { font-size: 1.3rem; font-weight: 700; }
+        .modal-close { font-size: 24px; cursor: pointer; color: #94a3b8; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-weight: 600; margin-bottom: 8px; font-size: 0.9rem; }
+        .form-group input, .form-group select { width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-family: 'Inter', sans-serif; font-size: 0.9rem; }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .form-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 28px; }
+        .btn-cancel { background: #f0f4f8; color: #1e293b; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        .btn-submit { background: #3b82f6; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        .btn-submit:hover { background: #2563eb; }
+        
+        .summary-box { background: #f8fafc; padding: 16px; border-radius: 8px; margin-top: 20px; font-size: 0.9rem; line-height: 1.8; }
+        .summary-item { display: flex; justify-content: space-between; margin-bottom: 8px; }
+        .summary-total { border-top: 2px solid #e2e8f0; padding-top: 8px; font-weight: 700; color: #10b981; }
+        
+        .no-data { text-align: center; padding: 40px 20px; color: #94a3b8; }
+        
         @media (max-width: 768px) {
-            .sidebar {
-                width: 100%;
-                height: auto;
-                position: relative;
-                max-height: 70px;
-                overflow-x: auto;
-                overflow-y: hidden;
-            }
-
-            .nav-menu {
-                display: flex;
-                gap: 8px;
-                overflow-x: auto;
-                padding: 8px 16px;
-            }
-
-            .nav-item {
-                margin-bottom: 0;
-                white-space: nowrap;
-            }
-
-            .main-content {
-                margin-left: 0;
-                padding: 16px;
-                max-height: calc(100vh - 70px);
-            }
-
-            .welcome-box {
-                padding: 32px 20px;
-            }
-
-            .welcome-box h1 {
-                font-size: 1.6rem;
-            }
-
-            .stats-grid {
-                grid-template-columns: repeat(2, 1fr);
-                gap: 12px;
-            }
-
-            .feature-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .card-header {
-                flex-direction: column;
-                align-items: flex-start;
-            }
-
-            .empty-state {
-                padding: 40px 20px;
-            }
-
-            .empty-state i {
-                font-size: 3rem;
-            }
-        }
-
-        @media (max-width: 480px) {
-            .sidebar-header h2 {
-                font-size: 1.2rem;
-            }
-
-            .main-content {
-                padding: 12px;
-            }
-
-            .card {
-                border-radius: 12px;
-                padding: 16px;
-            }
-
-            .welcome-box {
-                padding: 24px 16px;
-            }
-
-            .welcome-box h1 {
-                font-size: 1.4rem;
-            }
-
-            .stats-grid {
-                grid-template-columns: 1fr;
-            }
-
-            button {
-                width: 100%;
-                justify-content: center;
-            }
+            .sidebar { width: 100%; height: auto; position: relative; }
+            .main { margin-left: 0; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .form-row { grid-template-columns: 1fr; }
         }
     </style>
 </head>
 <body>
-<div id="app">
-    <!-- App Layout -->
-    <div class="app-layout">
-        <!-- Sidebar Navigation -->
-        <div class="sidebar">
-            <div class="sidebar-header">
-                <h2>联鑫集团</h2>
-                <p>智能佣金系统 v1.0</p>
-            </div>
-            <div class="nav-menu">
-                <div class="nav-item" :class="{active: currentTab === 'dashboard'}" @click="currentTab='dashboard'" title="查看财务概览">
-                    <i class="fas fa-tachometer-alt"></i>
-                    <span>仪表盘</span>
-                </div>
-                <div class="nav-item" :class="{active: currentTab === 'companies'}" @click="currentTab='companies'" title="管理公司信息">
-                    <i class="fas fa-building"></i>
-                    <span>公司管理</span>
-                </div>
-                <div class="nav-item" :class="{active: currentTab === 'agents'}" @click="currentTab='agents'" title="管理代理">
-                    <i class="fas fa-user-tie"></i>
-                    <span>代理管理</span>
-                </div>
-                <div class="nav-item" :class="{active: currentTab === 'customers'}" @click="currentTab='customers'" title="管理客户">
-                    <i class="fas fa-users"></i>
-                    <span>客户管理</span>
-                </div>
-                <div class="nav-item" :class="{active: currentTab === 'orders'}" @click="currentTab='orders'" title="管理订单">
-                    <i class="fas fa-file-invoice-dollar"></i>
-                    <span>订单管理</span>
-                </div>
-            </div>
+<div id="app" class="app">
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h1>联鑫集团</h1>
+            <p>智能佣金系统</p>
         </div>
+        <div class="nav-item" :class="{active: tab === 'dashboard'}" @click="tab = 'dashboard'">
+            <i class="fas fa-pie-chart"></i> 仪表盘
+        </div>
+        <div class="nav-item" :class="{active: tab === 'companies'}" @click="tab = 'companies'">
+            <i class="fas fa-building"></i> 公司管理
+        </div>
+        <div class="nav-item" :class="{active: tab === 'agents'}" @click="tab = 'agents'">
+            <i class="fas fa-user-tie"></i> 代理管理
+        </div>
+        <div class="nav-item" :class="{active: tab === 'customers'}" @click="tab = 'customers'">
+            <i class="fas fa-users"></i> 客户管理
+        </div>
+        <div class="nav-item" :class="{active: tab === 'orders'}" @click="tab = 'orders'">
+            <i class="fas fa-file-invoice-dollar"></i> 订单管理
+        </div>
+    </div>
 
-        <!-- Main Content -->
-        <div class="main-content">
-            <!-- Dashboard -->
-            <div v-if="currentTab === 'dashboard'">
-                <div class="welcome-box">
-                    <h1>🎉 欢迎使用 LIANXIN</h1>
-                    <p>智能佣金管理系统</p>
-                    <p>完整的佣金分配、订单管理和财务分析平台</p>
+    <!-- Main Content -->
+    <div class="main">
+        <!-- Dashboard -->
+        <div v-if="tab === 'dashboard'">
+            <div class="header">
+                <div class="header-left">
+                    <div class="date-range">
+                        <input type="date" v-model="dashboardDateFrom" placeholder="dd/mm/yyyy">
+                        <span>to</span>
+                        <input type="date" v-model="dashboardDateTo" placeholder="dd/mm/yyyy">
+                    </div>
+                    <button class="btn-reset" @click="resetDashboard">重置</button>
                 </div>
+            </div>
 
+            <div class="content">
                 <div class="stats-grid">
-                    <div class="stat-box">
-                        <div class="label">📊 系统状态</div>
-                        <div class="value" style="color: var(--success);">✓ 正常</div>
+                    <div class="stat-card">
+                        <div class="stat-label">总营收</div>
+                        <div class="stat-value">RM {{ formatNumber(totalRevenue) }}</div>
                     </div>
-                    <div class="stat-box">
-                        <div class="label">📦 订单</div>
-                        <div class="value">{{ orders.length }}</div>
+                    <div class="stat-card">
+                        <div class="stat-label">总代理佣金</div>
+                        <div class="stat-value">RM {{ formatNumber(totalMasterCommission) }}</div>
                     </div>
-                    <div class="stat-box">
-                        <div class="label">👥 客户</div>
-                        <div class="value">{{ customers.length }}</div>
+                    <div class="stat-card">
+                        <div class="stat-label">代理佣金</div>
+                        <div class="stat-value">RM {{ formatNumber(totalAgentCommission) }}</div>
                     </div>
-                    <div class="stat-box">
-                        <div class="label">👔 代理</div>
-                        <div class="value">{{ agents.length }}</div>
+                    <div class="stat-card">
+                        <div class="stat-label">净利润</div>
+                        <div class="stat-value">RM {{ formatNumber(totalNetProfit) }}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">订单数</div>
+                        <div class="stat-value">{{ filteredOrders.length }}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">客户数</div>
+                        <div class="stat-value">{{ customers.length }}</div>
                     </div>
                 </div>
 
                 <div class="card">
                     <div class="card-header">
-                        <h2><i class="fas fa-lightbulb"></i> 核心功能</h2>
+                        <div class="card-title"><i class="fas fa-chart-bar"></i> 代理佣金排行</div>
                     </div>
-                    <div class="feature-grid">
-                        <div class="feature-card">
-                            <i class="fas fa-chart-line"></i>
-                            <h3>📊 实时仪表盘</h3>
-                            <p>查看财务概览、代理排行和利润分析，实时掌握业务动态</p>
-                        </div>
-                        <div class="feature-card">
-                            <i class="fas fa-building"></i>
-                            <h3>🏢 公司管理</h3>
-                            <p>管理企业信息和多个银行账户，支持灵活配置</p>
-                        </div>
-                        <div class="feature-card">
-                            <i class="fas fa-handshake"></i>
-                            <h3>🤝 代理管理</h3>
-                            <p>跟踪普通代理和总代理的业绩，全面掌握销售情况</p>
-                        </div>
-                        <div class="feature-card">
-                            <i class="fas fa-users"></i>
-                            <h3>👥 客户管理</h3>
-                            <p>维护客户信息和服务费率，精准管理客户关系</p>
-                        </div>
-                        <div class="feature-card">
-                            <i class="fas fa-box"></i>
-                            <h3>📦 订单管理</h3>
-                            <p>创建、导入和追踪销售订单，自动计算利润分配</p>
-                        </div>
-                        <div class="feature-card">
-                            <i class="fas fa-file-download"></i>
-                            <h3>📥 数据导入导出</h3>
-                            <p>支持 Excel 导入和数据备份，无缝集成现有流程</p>
-                        </div>
-                    </div>
+                    <table v-if="agentPerformance.length > 0">
+                        <thead>
+                            <tr>
+                                <th>代理名称</th>
+                                <th>类型</th>
+                                <th>订单数</th>
+                                <th>销售额</th>
+                                <th>佣金</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="agent in agentPerformance" :key="agent.id">
+                                <td><strong>{{ agent.name }}</strong></td>
+                                <td><span class="badge" :class="agent.type === 'master' ? 'badge-master' : 'badge-agent'">{{ agent.type === 'master' ? '总代理' : '代理' }}</span></td>
+                                <td>{{ agent.orderCount }}</td>
+                                <td>RM {{ formatNumber(agent.totalSales) }}</td>
+                                <td style="color: #8b5cf6; font-weight: 600;">RM {{ formatNumber(agent.totalCommission) }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div v-else class="no-data">暂无数据</div>
                 </div>
 
-                <div class="card\">\n                    <div class=\"card-header\">\n                        <h2><i class=\"fas fa-book\"></i> 快速开始</h2>\n                    </div>\n                    <div class=\"quick-start\">\n                        <h3>第一步：创建基础数据</h3>\n                        <ol>\n                            <li>进入 <strong>公司管理</strong> - 添加您的公司和银行账户</li>\n                            <li>进入 <strong>代理管理</strong> - 添加普通代理和总代理</li>\n                            <li>进入 <strong>客户管理</strong> - 添加客户和服务费率</li>\n                        </ol>\n                    </div>\n                    <div class=\"quick-start\">\n                        <h3>第二步：创建订单</h3>\n                        <ol>\n                            <li>进入 <strong>订单管理</strong> - 点击\"新增订单\"</li>\n                            <li>填写订单基本信息和费用分配</li>\n                            <li>系统自动计算各项利润</li>\n                            <li>点击\"确认\"保存订单</li>\n                        </ol>\n                    </div>\n                    <div class=\"quick-start\">\n                        <h3>第三步：查看分析</h3>\n                        <ol>\n                            <li>回到 <strong>仪表盘</strong> - 查看财务概览</li>\n                            <li>查看代理业绩排行</li>\n                            <li>分析订单利润构成</li>\n                        </ol>\n                    </div>\n                </div>\n            </div>\n\n            <!-- Companies -->\n            <div v-if=\"currentTab === 'companies'\" class=\"empty-state\">\n                <i class=\"fas fa-building\"></i>\n                <h2>公司管理</h2>\n                <p>管理您的公司信息和银行账户</p>\n                <button class=\"btn-primary\" @click=\"handleFeature('companies')\">\n                    <i class=\"fas fa-plus\"></i> 新增公司\n                </button>\n            </div>\n\n            <!-- Agents -->\n            <div v-if=\"currentTab === 'agents'\" class=\"empty-state\">\n                <i class=\"fas fa-user-tie\"></i>\n                <h2>代理管理</h2>\n                <p>管理普通代理���总代理的佣金信息</p>\n                <button class=\"btn-primary\" @click=\"handleFeature('agents')\">\n                    <i class=\"fas fa-plus\"></i> 新增代理\n                </button>\n            </div>\n\n            <!-- Customers -->\n            <div v-if=\"currentTab === 'customers'\" class=\"empty-state\">\n                <i class=\"fas fa-users\"></i>\n                <h2>客户管理</h2>\n                <p>添加和管理您的客户信息</p>\n                <button class=\"btn-primary\" @click=\"handleFeature('customers')\">\n                    <i class=\"fas fa-plus\"></i> 新增客户\n                </button>\n            </div>\n\n            <!-- Orders -->\n            <div v-if=\"currentTab === 'orders'\" class=\"empty-state\">\n                <i class=\"fas fa-file-invoice-dollar\"></i>\n                <h2>订单管理</h2>\n                <p>创建和追踪您的销售订单</p>\n                <button class=\"btn-primary\" @click=\"handleFeature('orders')\">\n                    <i class=\"fas fa-plus\"></i> 新增订单\n                </button>\n            </div>\n        </div>\n    </div>\n</div>\n\n<script src=\"https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.js\" defer><\/script>\n<script defer>\n    const app = new Vue({\n        el: '#app',\n        data: {\n            currentTab: 'dashboard',\n            companies: [],\n            agents: [],\n            customers: [],\n            orders: []\n        },\n        methods: {\n            handleFeature(tab) {\n                const features = {\n                    'companies': '公司管理',\n                    'agents': '代理管理',\n                    'customers': '客户管理',\n                    'orders': '订单管理'\n                };\n                alert(`✨ ${features[tab]}\\n\\n完整功能已在 GitHub 仓库中。\\n\\n访问: https://github.com/lxmobile777-ship-it/LIANXIN`);\n            }\n        },\n        mounted() {\n            // 加载本地数据\n            const saved = localStorage.getItem('lianxin_data');\n            if (saved) {\n                try {\n                    const data = JSON.parse(saved);\n                    this.companies = data.companies || [];\n                    this.agents = data.agents || [];\n                    this.customers = data.customers || [];\n                    this.orders = data.orders || [];\n                } catch (e) { console.error('数据加载失败'); }\n            }\n        }\n    });\n<\/script>\n</body>\n</html>"
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title"><i class="fas fa-receipt"></i> 订单利润摘要</div>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>项目</th>
+                                <th>金额(RM)</th>
+                                <th>占比</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><strong>总订单金额</strong></td><td style="color: #3b82f6; font-weight: 600;">{{ formatNumber(totalRevenue) }}</td><td>100%</td></tr>
+                            <tr><td>代理佣金</td><td>{{ formatNumber(totalAgentCommission) }}</td><td>{{ totalRevenue > 0 ? ((totalAgentCommission/totalRevenue)*100).toFixed(1) : '0' }}%</td></tr>
+                            <tr><td>总代理佣金</td><td style="color: #8b5cf6;">{{ formatNumber(totalMasterCommission) }}</td><td>{{ totalRevenue > 0 ? ((totalMasterCommission/totalRevenue)*100).toFixed(1) : '0' }}%</td></tr>
+                            <tr style="background: #f0fdf4;"><td><strong>净利润</strong></td><td style="color: #10b981; font-weight: 600;">{{ formatNumber(totalNetProfit) }}</td><td>{{ totalRevenue > 0 ? ((totalNetProfit/totalRevenue)*100).toFixed(1) : '0' }}%</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Companies -->
+        <div v-if="tab === 'companies'">
+            <div class="header">
+                <div class="card-title" style="margin: 0;"><i class="fas fa-building"></i> 公司列表</div>
+                <button class="btn-add" @click="openCompanyModal()"><i class="fas fa-plus"></i> 新增公司</button>
+            </div>
+
+            <div class="content">
+                <div class="card">
+                    <table v-if="companies.length > 0">
+                        <thead>
+                            <tr>
+                                <th>公司名称</th>
+                                <th>行业</th>
+                                <th>银行</th>
+                                <th>账户号</th>
+                                <th>账户名</th>
+                                <th>账户类型</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template v-for="company in companies" :key="company.id">
+                                <template v-for="(bank, idx) in (company.banks || [])">
+                                    <tr :key="bank.id">
+                                        <td v-if="idx === 0"><strong>{{ company.name }}</strong></td>
+                                        <td v-if="idx === 0">{{ company.industry }}</td>
+                                        <td v-if="idx > 0" colspan="2"></td>
+                                        <td>{{ bank.bank }}</td>
+                                        <td>{{ bank.accountNumber }}</td>
+                                        <td>{{ bank.accountName }}</td>
+                                        <td>{{ bank.accountType }}</td>
+                                        <td v-if="idx === 0">
+                                            <button class="action-btn btn-edit" @click="editCompany(company)">编辑</button>
+                                            <button class="action-btn btn-delete" @click="deleteCompany(company.id)">删</button>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </template>
+                        </tbody>
+                    </table>
+                    <div v-else class="no-data">暂无公司数据</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Agents -->
+        <div v-if="tab === 'agents'">
+            <div class="header">
+                <div class="card-title" style="margin: 0;"><i class="fas fa-user-tie"></i> 代理管理</div>
+                <button class="btn-add" @click="openAgentModal('normal')"><i class="fas fa-plus"></i> 新增代理</button>
+            </div>
+
+            <div class="content">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title"><i class="fas fa-user-tie"></i> 代理管理</div>
+                        <button class="btn-add" style="margin: 0;" @click="openAgentModal('normal')"><i class="fas fa-plus"></i> 新增代理</button>
+                    </div>
+                    <table v-if="normalAgents.length > 0">
+                        <thead>
+                            <tr>
+                                <th>代理名称</th>
+                                <th>抽成率(%)</th>
+                                <th>目标(RM)</th>
+                                <th>销售额</th>
+                                <th>佣金</th>
+                                <th>达成率</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="agent in normalAgents" :key="agent.id">
+                                <td><strong>{{ agent.name }}</strong></td>
+                                <td>{{ agent.rate }}%</td>
+                                <td>RM {{ formatNumber(agent.target) }}</td>
+                                <td>RM {{ formatNumber(getAgentSales(agent.id)) }}</td>
+                                <td style="color: #10b981; font-weight: 600;">RM {{ formatNumber(getAgentCommission(agent.id)) }}</td>
+                                <td><span class="badge badge-completed">{{ getAchievementRate(agent.id, agent.target) }}%</span></td>
+                                <td>
+                                    <button class="action-btn btn-edit" @click="editAgent(agent)">编辑</button>
+                                    <button class="action-btn btn-delete" @click="deleteAgent(agent.id)">删</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div v-else class="no-data">暂无代理数据</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title"><i class="fas fa-crown"></i> 总代理管理</div>
+                        <button class="btn-add" style="margin: 0;" @click="openAgentModal('master')"><i class="fas fa-plus"></i> 新增总代理</button>
+                    </div>
+                    <table v-if="masterAgents.length > 0">
+                        <thead>
+                            <tr>
+                                <th>总代理名称</th>
+                                <th>抽成率(%)</th>
+                                <th>目标(RM)</th>
+                                <th>销售额</th>
+                                <th>佣金</th>
+                                <th>达成率</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="agent in masterAgents" :key="agent.id">
+                                <td><strong>{{ agent.name }}</strong></td>
+                                <td>{{ agent.rate }}%</td>
+                                <td>RM {{ formatNumber(agent.target) }}</td>
+                                <td>RM {{ formatNumber(getMasterSales(agent.id)) }}</td>
+                                <td style="color: #8b5cf6; font-weight: 600;">RM {{ formatNumber(getMasterCommission(agent.id)) }}</td>
+                                <td><span class="badge badge-completed">{{ getAchievementRate(agent.id, agent.target, true) }}%</span></td>
+                                <td>
+                                    <button class="action-btn btn-edit" @click="editAgent(agent)">编辑</button>
+                                    <button class="action-btn btn-delete" @click="deleteAgent(agent.id)">删</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div v-else class="no-data">暂无总代理数据</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Customers -->
+        <div v-if="tab === 'customers'">
+            <div class="header">
+                <div class="card-title" style="margin: 0;"><i class="fas fa-users"></i> 客户管理</div>
+                <button class="btn-add" @click="openCustomerModal()"><i class="fas fa-plus"></i> 新增客户</button>
+            </div>
+
+            <div class="content">
+                <div class="card">
+                    <table v-if="customers.length > 0">
+                        <thead>
+                            <tr>
+                                <th>客户名称</th>
+                                <th>行业</th>
+                                <th>服务费率(%)</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="customer in customers" :key="customer.id">
+                                <td><strong>{{ customer.name }}</strong></td>
+                                <td>{{ customer.industry }}</td>
+                                <td>{{ customer.serviceRate }}%</td>
+                                <td>
+                                    <button class="action-btn btn-edit" @click="editCustomer(customer)">编辑</button>
+                                    <button class="action-btn btn-delete" @click="deleteCustomer(customer.id)">删</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div v-else class="no-data">暂无客户数据</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Orders -->
+        <div v-if="tab === 'orders'">
+            <div class="header">
+                <div class="card-title" style="margin: 0;"><i class="fas fa-file-invoice-dollar"></i> 订单管理</div>
+                <button class="btn-add" @click="openOrderModal()"><i class="fas fa-plus"></i> 新增订单</button>
+            </div>
+
+            <div class="content">
+                <div class="card">
+                    <table v-if="orders.length > 0">
+                        <thead>
+                            <tr>
+                                <th>日期</th>
+                                <th>公司</th>
+                                <th>客户</th>
+                                <th>发票号</th>
+                                <th>金额</th>
+                                <th>代理佣金</th>
+                                <th>总代理佣金</th>
+                                <th>净利润</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="order in orders" :key="order.id">
+                                <td>{{ order.date }}</td>
+                                <td>{{ getCompanyName(order.companyId) }}</td>
+                                <td>{{ getCustomerName(order.customerId) }}</td>
+                                <td>{{ order.invoiceNo }}</td>
+                                <td>RM {{ formatNumber(order.amount) }}</td>
+                                <td>RM {{ formatNumber(order.agentCommission + (order.masterCommission || 0)) }}</td>
+                                <td style="color: #8b5cf6; font-weight: 600;">RM {{ formatNumber(order.masterCommission) }}</td>
+                                <td class="badge badge-completed">RM {{ formatNumber(order.netProfit) }}</td>
+                                <td><span class="badge" :class="'badge-' + order.status">{{ order.status === 'completed' ? '已完成' : '待处理' }}</span></td>
+                                <td>
+                                    <button class="action-btn btn-edit" @click="editOrder(order)">编</button>
+                                    <button class="action-btn btn-delete" @click="deleteOrder(order.id)">删</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div v-else class="no-data">暂无订单数据</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <!-- Company Modal -->
+    <div class="modal" :class="{show: modals.company}">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>{{ editingId.company ? '编辑公司' : '新增公司' }}</h3>
+                <span class="modal-close" @click="modals.company = false">&times;</span>
+            </div>
+            <div class="form-group">
+                <label>公司名称</label>
+                <input v-model="forms.company.name" placeholder="输入公司名称">
+            </div>
+            <div class="form-group">
+                <label>行业</label>
+                <input v-model="forms.company.industry" placeholder="输入行业">
+            </div>
+            <div v-for="(bank, idx) in forms.company.banks" :key="idx" style="border: 1px solid #e2e8f0; padding: 16px; border-radius: 8px; margin-bottom: 12px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
+                    <strong>账户 {{ idx + 1 }}</strong>
+                    <button v-if="forms.company.banks.length > 1" class="btn-delete" @click="removeBank(idx)">删除</button>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>银行</label>
+                        <input v-model="bank.bank" placeholder="银行名称">
+                    </div>
+                    <div class="form-group">
+                        <label>账户号</label>
+                        <input v-model="bank.accountNumber" placeholder="账户号">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>账户名</label>
+                        <input v-model="bank.accountName" placeholder="账户名">
+                    </div>
+                    <div class="form-group">
+                        <label>账户类型</label>
+                        <select v-model="bank.accountType">
+                            <option value="">选择类型</option>
+                            <option value="Savings">储蓄</option>
+                            <option value="Current">支票</option>
+                            <option value="Business">商业</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <button style="padding: 8px 16px; background: #f0f4f8; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; margin-bottom: 20px;" @click="addBank">+ 新增账户</button>
+            <div class="form-actions">
+                <button class="btn-cancel" @click="modals.company = false">取消</button>
+                <button class="btn-submit" @click="saveCompany">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Agent Modal -->
+    <div class="modal" :class="{show: modals.agent}">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>{{ editingId.agent ? '编辑代理' : `新增${forms.agent.type === 'master' ? '总' : ''}代理` }}</h3>
+                <span class="modal-close" @click="modals.agent = false">&times;</span>
+            </div>
+            <div class="form-group">
+                <label>名称</label>
+                <input v-model="forms.agent.name" placeholder="输入代理名称">
+            </div>
+            <div class="form-group">
+                <label>抽成率(%)</label>
+                <input v-model.number="forms.agent.rate" type="number" placeholder="输入抽成率">
+            </div>
+            <div class="form-group">
+                <label>目标金额(RM)</label>
+                <input v-model.number="forms.agent.target" type="number" placeholder="输入目标">
+            </div>
+            <div class="form-actions">
+                <button class="btn-cancel" @click="modals.agent = false">取消</button>
+                <button class="btn-submit" @click="saveAgent">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Customer Modal -->
+    <div class="modal" :class="{show: modals.customer}">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>{{ editingId.customer ? '编辑客户' : '新增客户' }}</h3>
+                <span class="modal-close" @click="modals.customer = false">&times;</span>
+            </div>
+            <div class="form-group">
+                <label>客户名称</label>
+                <input v-model="forms.customer.name" placeholder="输入客户名称">
+            </div>
+            <div class="form-group">
+                <label>行业</label>
+                <input v-model="forms.customer.industry" placeholder="输入行业">
+            </div>
+            <div class="form-group">
+                <label>服务费率(%)</label>
+                <input v-model.number="forms.customer.serviceRate" type="number" placeholder="输入服务费率">
+            </div>
+            <div class="form-actions">
+                <button class="btn-cancel" @click="modals.customer = false">取消</button>
+                <button class="btn-submit" @click="saveCustomer">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Modal -->
+    <div class="modal" :class="{show: modals.order}">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>{{ editingId.order ? '编辑订单' : '新增订单' }}</h3>
+                <span class="modal-close" @click="modals.order = false">&times;</span>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>订单日期</label>
+                    <input v-model="forms.order.date" type="date">
+                </div>
+                <div class="form-group">
+                    <label>公司</label>
+                    <select v-model.number="forms.order.companyId">
+                        <option value="">选择公司</option>
+                        <option v-for="c in companies" :key="c.id" :value="c.id">{{ c.name }}</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>客户</label>
+                    <select v-model.number="forms.order.customerId">
+                        <option value="">选择客户</option>
+                        <option v-for="c in customers" :key="c.id" :value="c.id">{{ c.name }}</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>发票号</label>
+                    <input v-model="forms.order.invoiceNo" placeholder="发票号">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>订单金额(RM)</label>
+                <input v-model.number="forms.order.amount" type="number" placeholder="输入金额">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>代理</label>
+                    <select v-model.number="forms.order.agentId">
+                        <option value="">选择代理</option>
+                        <option v-for="a in normalAgents" :key="a.id" :value="a.id">{{ a.name }}</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>总代理</label>
+                    <select v-model.number="forms.order.masterId">
+                        <option value="">选择总代理</option>
+                        <option v-for="a in masterAgents" :key="a.id" :value="a.id">{{ a.name }}</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>状态</label>
+                <select v-model="forms.order.status">
+                    <option value="pending">待处理</option>
+                    <option value="completed">已完成</option>
+                </select>
+            </div>
+            <div class="form-actions">
+                <button class="btn-cancel" @click="modals.order = false">取消</button>
+                <button class="btn-submit" @click="saveOrder">确认</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/vue@2.7.14/dist/vue.js"></script>
+<script>
+const app = new Vue({
+    el: '#app',
+    data: {
+        tab: 'dashboard',
+        companies: [],
+        agents: [],
+        customers: [],
+        orders: [],
+        modals: { company: false, agent: false, customer: false, order: false },
+        editingId: { company: null, agent: null, customer: null, order: null },
+        dashboardDateFrom: '',
+        dashboardDateTo: '',
+        forms: {
+            company: { name: '', industry: '', banks: [{ bank: '', accountNumber: '', accountName: '', accountType: '' }] },
+            agent: { name: '', type: 'normal', rate: 0, target: 0 },
+            customer: { name: '', industry: '', serviceRate: 0 },
+            order: { date: new Date().toISOString().split('T')[0], companyId: null, customerId: null, agentId: null, masterId: null, invoiceNo: '', amount: 0, status: 'pending' }
+        }
+    },
+    computed: {
+        normalAgents() { return this.agents.filter(a => a.type === 'normal'); },
+        masterAgents() { return this.agents.filter(a => a.type === 'master'); },
+        filteredOrders() {
+            return this.orders.filter(o => {
+                if (this.dashboardDateFrom && o.date < this.dashboardDateFrom) return false;
+                if (this.dashboardDateTo && o.date > this.dashboardDateTo) return false;
+                return true;
+            });
+        },
+        totalRevenue() { return this.filteredOrders.reduce((sum, o) => sum + o.amount, 0); },
+        totalAgentCommission() { return this.filteredOrders.reduce((sum, o) => sum + o.agentCommission, 0); },
+        totalMasterCommission() { return this.filteredOrders.reduce((sum, o) => sum + (o.masterCommission || 0), 0); },
+        totalNetProfit() { return this.filteredOrders.reduce((sum, o) => sum + (o.netProfit || 0), 0); },
+        agentPerformance() {
+            const perf = {};
+            this.agents.forEach(a => {
+                const orders = this.filteredOrders.filter(o => a.type === 'master' ? o.masterId === a.id : o.agentId === a.id);
+                if (orders.length > 0) {
+                    perf[a.id] = {
+                        id: a.id,
+                        name: a.name,
+                        type: a.type,
+                        orderCount: orders.length,
+                        totalSales: orders.reduce((s, o) => s + o.amount, 0),
+                        totalCommission: a.type === 'master' ? orders.reduce((s, o) => s + (o.masterCommission || 0), 0) : orders.reduce((s, o) => s + o.agentCommission, 0)
+                    };
+                }
+            });
+            return Object.values(perf).sort((a, b) => b.totalCommission - a.totalCommission);
+        }
+    },
+    methods: {
+        formatNumber(n) { return (n || 0).toLocaleString('en-MY', {minimumFractionDigits: 2, maximumFractionDigits: 2}); },
+        resetDashboard() { this.dashboardDateFrom = ''; this.dashboardDateTo = ''; },
+        
+        getCompanyName(id) { const c = this.companies.find(x => x.id === id); return c ? c.name : '-'; },
+        getCustomerName(id) { const c = this.customers.find(x => x.id === id); return c ? c.name : '-'; },
+        getAgentName(id) { const a = this.agents.find(x => x.id === id); return a ? a.name : '-'; },
+        getAgentSales(id) { return this.orders.filter(o => o.agentId === id).reduce((s, o) => s + o.amount, 0); },
+        getAgentCommission(id) { return this.orders.filter(o => o.agentId === id).reduce((s, o) => s + o.agentCommission, 0); },
+        getMasterSales(id) { return this.orders.filter(o => o.masterId === id).reduce((s, o) => s + o.amount, 0); },
+        getMasterCommission(id) { return this.orders.filter(o => o.masterId === id).reduce((s, o) => s + (o.masterCommission || 0), 0); },
+        getAchievementRate(id, target, isMaster) {
+            const sales = isMaster ? this.getMasterSales(id) : this.getAgentSales(id);
+            return Math.min(100, Math.round((sales / (target || 1)) * 100));
+        },
+        
+        openCompanyModal(company) {
+            if (company) {
+                this.editingId.company = company.id;
+                this.forms.company = JSON.parse(JSON.stringify(company));
+            } else {
+                this.editingId.company = null;
+                this.forms.company = { name: '', industry: '', banks: [{ bank: '', accountNumber: '', accountName: '', accountType: '' }] };
+            }
+            this.modals.company = true;
+        },
+        addBank() { this.forms.company.banks.push({ bank: '', accountNumber: '', accountName: '', accountType: '' }); },
+        removeBank(idx) { this.forms.company.banks.splice(idx, 1); },
+        saveCompany() {
+            if (!this.forms.company.name) return alert('请输入公司名称');
+            if (this.editingId.company) {
+                const idx = this.companies.findIndex(c => c.id === this.editingId.company);
+                if (idx !== -1) this.$set(this.companies, idx, this.forms.company);
+            } else {
+                this.companies.push({ id: Date.now(), ...this.forms.company });
+            }
+            this.modals.company = false;
+            this.save();
+        },
+        editCompany(company) { this.openCompanyModal(company); },
+        deleteCompany(id) { if (confirm('确定删除？')) { this.companies = this.companies.filter(c => c.id !== id); this.save(); } },
+        
+        openAgentModal(type, agent) {
+            if (agent) {
+                this.editingId.agent = agent.id;
+                this.forms.agent = JSON.parse(JSON.stringify(agent));
+            } else {
+                this.editingId.agent = null;
+                this.forms.agent = { name: '', type, rate: 0, target: 0 };
+            }
+            this.modals.agent = true;
+        },
+        saveAgent() {
+            if (!this.forms.agent.name) return alert('请输入代理名称');
+            if (this.editingId.agent) {
+                const idx = this.agents.findIndex(a => a.id === this.editingId.agent);
+                if (idx !== -1) this.$set(this.agents, idx, this.forms.agent);
+            } else {
+                this.agents.push({ id: Date.now(), ...this.forms.agent });
+            }
+            this.modals.agent = false;
+            this.save();
+        },
+        editAgent(agent) { this.openAgentModal(agent.type, agent); },
+        deleteAgent(id) { if (confirm('确定删除？')) { this.agents = this.agents.filter(a => a.id !== id); this.save(); } },
+        
+        openCustomerModal(customer) {
+            if (customer) {
+                this.editingId.customer = customer.id;
+                this.forms.customer = JSON.parse(JSON.stringify(customer));
+            } else {
+                this.editingId.customer = null;
+                this.forms.customer = { name: '', industry: '', serviceRate: 0 };
+            }
+            this.modals.customer = true;
+        },
+        saveCustomer() {
+            if (!this.forms.customer.name) return alert('请输入客户名称');
+            if (this.editingId.customer) {
+                const idx = this.customers.findIndex(c => c.id === this.editingId.customer);
+                if (idx !== -1) this.$set(this.customers, idx, this.forms.customer);
+            } else {
+                this.customers.push({ id: Date.now(), ...this.forms.customer });
+            }
+            this.modals.customer = false;
+            this.save();
+        },
+        editCustomer(customer) { this.openCustomerModal(customer); },
+        deleteCustomer(id) { if (confirm('确定删除？')) { this.customers = this.customers.filter(c => c.id !== id); this.save(); } },
+        
+        openOrderModal(order) {
+            if (order) {
+                this.editingId.order = order.id;
+                this.forms.order = JSON.parse(JSON.stringify(order));
+            } else {
+                this.editingId.order = null;
+                this.forms.order = { date: new Date().toISOString().split('T')[0], companyId: null, customerId: null, agentId: null, masterId: null, invoiceNo: '', amount: 0, status: 'pending' };
+            }
+            this.modals.order = true;
+        },
+        saveOrder() {
+            if (!this.forms.order.date || !this.forms.order.amount) return alert('请填写所有必填字段');
+            const agent = this.agents.find(a => a.id === this.forms.order.agentId);
+            const master = this.agents.find(a => a.id === this.forms.order.masterId);
+            const agentCommission = this.forms.order.amount * (agent?.rate || 0) / 100;
+            const masterCommission = this.forms.order.amount * (master?.rate || 0) / 100;
+            const order = {
+                id: this.editingId.order || Date.now(),
+                ...this.forms.order,
+                agentCommission,
+                masterCommission,
+                netProfit: this.forms.order.amount - agentCommission - masterCommission
+            };
+            if (this.editingId.order) {
+                const idx = this.orders.findIndex(o => o.id === this.editingId.order);
+                if (idx !== -1) this.$set(this.orders, idx, order);
+            } else {
+                this.orders.push(order);
+            }
+            this.modals.order = false;
+            this.save();
+        },
+        editOrder(order) { this.openOrderModal(order); },
+        deleteOrder(id) { if (confirm('确定删除？')) { this.orders = this.orders.filter(o => o.id !== id); this.save(); } },
+        
+        save() {
+            localStorage.setItem('lianxin_data', JSON.stringify({
+                companies: this.companies,
+                agents: this.agents,
+                customers: this.customers,
+                orders: this.orders
+            }));
+        },
+        load() {
+            const data = localStorage.getItem('lianxin_data');
+            if (data) {
+                const d = JSON.parse(data);
+                this.companies = d.companies || [];
+                this.agents = d.agents || [];
+                this.customers = d.customers || [];
+                this.orders = d.orders || [];
+            }
+        }
+    },
+    mounted() { this.load(); }
+});
+</script>
+</body>
+</html>
